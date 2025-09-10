@@ -1,0 +1,82 @@
+.profile-form {
+  max-width: 400px;
+  margin: 40px auto;
+  padding: 20px;
+  background: linear-gradient(135deg, #FFDEE9, #B5FFFC);
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+  font-family: Arial, sans-serif;
+}
+
+.form-title {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #333;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 8px;       /* Slightly tighter for modern look */
+  font-size: 0.95rem;       /* More consistent with input size */
+  font-weight: 600;         /* Slightly bolder for emphasis */
+  color: #1F2937;           /* Dark neutral (better contrast than #444) */
+  letter-spacing: 0.3px;    /* Adds subtle polish */
+}
+
+
+.form-input,
+.form-textarea {
+  width: 90%;
+  padding: 12px;               /* More vertical and horizontal space */
+  margin-top: 8px;                  /* Slightly more breathing room */
+  border: 1px solid #D1D5DB;        /* Softer modern border color */
+  border-radius: 6px;               /* Clean but not too rounded */
+  font-size: 16px;                  /* Easier to read and type */
+  transition: border-color 0.25s ease-in-out, box-shadow 0.25s ease-in-out;
+}
+
+.form-input:focus,
+.form-textarea:focus {
+  border-color: #007BFF;
+  outline: none;
+}
+
+.form-textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.age-display {
+  font-size: 14px;
+  color: #555;
+  margin-top: -8px;
+  margin-bottom: 15px;
+}
+
+.form-button {
+  width: 100%;
+  padding: 12px;
+  background: #007BFF;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.2s ease-in-out;
+}
+
+.form-button:hover {
+  background: #0056b3;
+}
+.logo-container {
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+.profile-logo {
+  width: 65px;      /* adjust size */
+  height: auto;
+}
+
