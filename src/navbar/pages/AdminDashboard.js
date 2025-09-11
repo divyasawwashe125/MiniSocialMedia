@@ -1,258 +1,148 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { db } from "../../firebaseConfig";
-import { ref, onValue, set, remove, update } from "firebase/database";
-import { v4 as uuidv4 } from "uuid";
+import { ref, onValue, remove } from "firebase/database";
 import "../style/AdminDashboard.css";
 
+
+
 export default function AdminDashboard() {
-  const [users, setUsers] = useState([]);
-  const [formData, setFormData] = useState({ fullName: "", email: "" });
-  const [editId, setEditId] = useState(null);
+  const [darkMode, setDarkMode] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [darkMode, setDarkMode] = useState(false);
 
-  // Popup states
-  const [showPopup, setShowPopup] = useState(false);
-  const [popupType, setPopupType] = useState(""); // "addUser", "editUser", "card"
+  const [users, setUsers] = useState([]);
+  const [posts, setPosts] = useState([]);
+  const [engagement, setEngagement] = useState({ likes: 0, comments: 0 });
+
+  // Dark mode
+  useEffect(() => {
+    if (darkMode) {
+      document.body.classList.add("dark-mode");
+    } else {
+      document.body.classList.remove("dark-mode");
+    }
+  }, [darkMode]);
 
   // Fetch users
   useEffect(() => {
     const usersRef = ref(db, "users");
     onValue(usersRef, (snapshot) => {
       const data = snapshot.val();
+      setUsers(data ? Object.entries(data).map(([id, val]) => ({ id, ...val })) : []);
+    });
+  }, []);
+
+  // Fetch posts + engagement
+  useEffect(() => {
+    const postsRef = ref(db, "posts");
+    onValue(postsRef, (snapshot) => {
+      const data = snapshot.val();
       if (data) {
-        setUsers(Object.entries(data));
+        const postsArr = Object.entries(data).map(([id, val]) => ({ id, ...val }));
+        setPosts(postsArr);
+
+        const totalLikes = postsArr.reduce((sum, p) => sum + (p.likes || 0), 0);
+        const totalComments = postsArr.reduce((sum, p) => sum + (p.comments || 0), 0);
+        setEngagement({ likes: totalLikes, comments: totalComments });
       } else {
-        setUsers([]);
+        setPosts([]);
+        setEngagement({ likes: 0, comments: 0 });
       }
     });
   }, []);
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (editId) {
-      update(ref(db, "users/" + editId), formData);
-      setEditId(null);
-    } else {
-      const id = uuidv4();
-      set(ref(db, "users/" + id), formData);
-    }
-    setFormData({ fullName: "", email: "" });
-    setShowPopup(false);
-  };
-
-  const handleEdit = (id, user) => {
-    setEditId(id);
-    setFormData(user);
-    setPopupType("editUser");
-    setShowPopup(true);
-  };
-
-  const handleAddUser = () => {
-    setEditId(null);
-    setFormData({ fullName: "", email: "" });
-    setPopupType("addUser");
-    setShowPopup(true);
-  };
-
-  const handleDelete = (id) => {
-    remove(ref(db, "users/" + id));
-  };
-
-  // Card popup handler
-  const openCardPopup = (type) => {
-    setPopupType(type);
-    setShowPopup(true);
-  };
+  const handleDeleteUser = (id) => remove(ref(db, `users/${id}`));
+  const handleDeletePost = (id) => remove(ref(db, `posts/${id}`));
 
   return (
-    <div className={darkMode ? "dark-theme" : ""} style={{ display: "flex", height: "100vh" }}>
+    <div className={`dashboard-layout ${collapsed ? "collapsed" : ""}`}>
       {/* Sidebar */}
-      <div className={`sidebar ${collapsed ? "collapsed" : ""}`}>
-        <button className="sidebar-toggle" onClick={() => setCollapsed(!collapsed)}>
-          ☰
-        </button>
-        {!collapsed && <h2>Admin Panel</h2>}
-
-        <a href="#" onClick={() => setActiveTab("dashboard")}>🏠 {collapsed ? "" : "Dashboard"}</a>
-        <a href="#" onClick={() => setActiveTab("users")}>👥 {collapsed ? "" : "Users"}</a>
-        <a href="#" onClick={() => setActiveTab("settings")}>⚙️ {collapsed ? "" : "Settings"}</a>
-        <a href="#">🚪 {collapsed ? "" : "Logout"}</a>
-      </div>
-
-      {/* Main */}
-      <div className="dashboard-container">
-        {activeTab === "dashboard" && (
-  <>
-    <h1>⚡ Dashboard Overview</h1>
-
-    {/* 🔹 Summary Bar (Clickable) */}
-<div className="summary-bar">
-  <div className="summary-item" onClick={() => openCardPopup("totalUsers")}>
-    <h3>👥 Users</h3>
-    <p>{users.length}</p>
-  </div>
-  <div className="summary-item" onClick={() => openCardPopup("activeUsers")}>
-    <h3>✅ Active</h3>
-    <p>5</p>
-  </div>
-  <div className="summary-item" onClick={() => openCardPopup("admins")}>
-    <h3>👑 Admins</h3>
-    <p>2</p>
-  </div>
-  <div className="summary-item" onClick={() => openCardPopup("reports")}>
-    <h3>📊 Reports</h3>
-    <p>12</p>
-  </div>
-</div>
-
-
-    {/* Cards Grid */}
-    {/* <div className="card-grid">
-      <div className="dashboard-card" onClick={() => openCardPopup("totalUsers")}>
-        <h2>{users.length}</h2><p>Total Users</p>
-      </div>
-      <div className="dashboard-card" onClick={() => openCardPopup("activeUsers")}>
-        <h2>5</h2><p>Active Users</p>
-      </div>
-      <div className="dashboard-card" onClick={() => openCardPopup("admins")}>
-        <h2>2</h2><p>Admins</p>
-      </div>
-    </div> */}
-  </>
-)}
-
-
-        {activeTab === "users" && (
-          <>
-            <h1>👥 Users List</h1>
-            <button className="add-btn" onClick={handleAddUser}>+ Add User</button>
-            <table>
-              <thead>
-                <tr>
-                  <th>UserID</th>
-                  <th>Full Name</th>
-                  <th>Email</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map(([id, user]) => (
-                  <tr key={id}>
-                    <td>{id}</td>
-                    <td>{user.fullName}</td>
-                    <td>{user.email}</td>
-                    <td>
-                      <button className="action-btn edit-btn" onClick={() => handleEdit(id, user)}>Edit</button>
-                      <button className="action-btn delete-btn" onClick={() => handleDelete(id)}>Delete</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-
-        {activeTab === "settings" && (
-          <>
-            <h1>⚙️ Settings</h1>
-            <div className="card-grid">
-  <div className="dashboard-card" onClick={() => openCardPopup("security")}>
-    <h2>🔒 Security</h2><p>Manage password, 2FA, and access control.</p>
-  </div>
-  <div className="dashboard-card" onClick={() => openCardPopup("darkmode")}>
-    <h2>🌙 Dark Mode</h2>
-    <p>{darkMode ? "Currently Dark" : "Currently Light"}</p>
-  </div>
-  <div className="dashboard-card" onClick={() => openCardPopup("activity")}>
-    <h2>📊 Activity</h2><p>Recent logins, changes, and system activity.</p>
-  </div>
-</div>
-
-          </>
-        )}
-      </div>
-
-      {/* Popup Modal */}
-      {showPopup && (
-        <div className="popup-overlay" onClick={() => setShowPopup(false)}>
-          <div className="popup" onClick={(e) => e.stopPropagation()}>
-            {/* User Popups */}
-            {popupType === "addUser" && (
-              <>
-                <h2>Add User</h2>
-                <form onSubmit={handleSubmit}>
-                  <input type="text" name="fullName" placeholder="Full Name" value={formData.fullName} onChange={handleChange} required />
-                  <input type="email" name="email" placeholder="Email" value={formData.email} onChange={handleChange} required />
-                  <div className="popup-actions">
-                    <button type="submit">Add User</button>
-                    <button type="button" className="close-btn" onClick={() => setShowPopup(false)}>Cancel</button>
-                  </div>
-                </form>
-              </>
-            )}
-
-            {popupType === "editUser" && (
-              <>
-                <h2>Edit User</h2>
-                <form onSubmit={handleSubmit}>
-                  <input type="text" name="fullName" placeholder="Full Name" value={formData.fullName} onChange={handleChange} required />
-                  <input type="email" name="email" placeholder="Email" value={formData.email} onChange={handleChange} required />
-                  <div className="popup-actions">
-                    <button type="submit">Update User</button>
-                    <button type="button" className="close-btn" onClick={() => setShowPopup(false)}>Cancel</button>
-                  </div>
-                </form>
-              </>
-            )}
-
-            {/* Card Popups */}
-            {popupType === "totalUsers" && (
-              <>
-                <h2>👥 Total Users</h2>
-                <p>You currently have <b>{users.length}</b> registered users.</p>
-              </>
-            )}
-            {popupType === "activeUsers" && (
-              <>
-                <h2>✅ Active Users</h2>
-                <p>Currently <b>5</b> users are active.</p>
-              </>
-            )}
-            {popupType === "admins" && (
-              <>
-                <h2>👑 Admin Accounts</h2>
-                <p>You have <b>2</b> admin accounts in the system.</p>
-              </>
-            )}
-            {popupType === "security" && (
-              <>
-                <h2>🔒 Security Settings</h2>
-                <p>Here you can manage passwords, enable 2FA, and monitor access logs.</p>
-              </>
-            )}
-            {popupType === "darkmode" && (
-              <>
-                <h2>🌙 Dark Mode</h2>
-                <button onClick={() => { setDarkMode(!darkMode); setShowPopup(false); }}>
-                  {darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
-                </button>
-              </>
-            )}
-            {popupType === "activity" && (
-              <>
-                <h2>📊 Activity Log</h2>
-                <p>Recent logins, changes, and system actions will be displayed here.</p>
-              </>
-            )}
-          </div>
+      <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
+        <div className="sidebar-header">
+          <h2 className="sidebar-title">{collapsed ? "⚡" : "Admin Panel"}</h2>
+          <button className="collapse-btn" onClick={() => setCollapsed(!collapsed)}>
+            {collapsed ? "➡️" : "⬅️"}
+          </button>
         </div>
-      )}
+
+        <nav>
+          <ul>
+            <li className={activeTab === "dashboard" ? "active" : ""} onClick={() => setActiveTab("dashboard")}>📊 {!collapsed && "Dashboard"}</li>
+            <li className={activeTab === "users" ? "active" : ""} onClick={() => setActiveTab("users")}>👥 {!collapsed && "Users"}</li>
+            <li className={activeTab === "posts" ? "active" : ""} onClick={() => setActiveTab("posts")}>📝 {!collapsed && "Posts"}</li>
+            <li className={activeTab === "settings" ? "active" : ""} onClick={() => setActiveTab("settings")}>⚙️ {!collapsed && "Settings"}</li>
+          </ul>
+        </nav>
+
+        <button className="toggle-btn" onClick={() => setDarkMode(!darkMode)}>
+          {darkMode ? "☀️ Light Mode" : "🌙 Dark Mode"}
+        </button>
+      </aside>
+
+      {/* Main Content */}
+      <main className="main-content">
+        <div className="admin-header">
+          <h1>{activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</h1>
+          <input type="text" placeholder="Search users or posts..." />
+        </div>
+
+        {/* Dashboard Cards */}
+        {activeTab === "dashboard" && (
+          <div className="analytics-grid">
+            <div className="analytics-card"><h2>Total Users</h2><p>{users.length}</p></div>
+            <div className="analytics-card"><h2>Total Posts</h2><p>{posts.length}</p></div>
+            <div className="analytics-card"><h2>Engagement</h2><p>Likes: {engagement.likes}<br />Comments: {engagement.comments}</p></div>
+          </div>
+        )}
+
+        {/* Users Cards */}
+        {activeTab === "users" && (
+          <div className="card-grid">
+            {users.length > 0 ? (
+              users.map((user) => (
+                <div className="card" key={user.id}>
+                  <h3>{user.username}</h3>
+                  <p>{user.email}</p>
+                  <div className="card-actions">
+                    <button>Ban</button>
+                    <button className="delete-btn" onClick={() => handleDeleteUser(user.id)}>Delete</button>
+                  </div>
+                </div>
+              ))
+            ) : <p>No users found.</p>}
+          </div>
+        )}
+
+        {/* Posts Cards */}
+        {activeTab === "posts" && (
+          <div className="card-grid">
+            {posts.length > 0 ? (
+              posts.map((post) => (
+                <div className="card" key={post.id}>
+                  <h3>{post.author}</h3>
+                  <p>{post.content}</p>
+                  <small>Likes: {post.likes || 0}, Comments: {post.comments || 0}</small>
+                  <div className="card-actions">
+                    <button className="delete-btn" onClick={() => handleDeletePost(post.id)}>Delete</button>
+                  </div>
+                </div>
+              ))
+            ) : <p>No posts found.</p>}
+          </div>
+        )}
+
+        {/* Settings */}
+        {activeTab === "settings" && (
+          <div className="card">
+            <h3>Settings</h3>
+            <p>🔒 Change password</p>
+            <p>🎨 Theme options</p>
+            <p>📊 Export analytics</p>
+          </div>
+        )}
+
+        <footer>Realtime updates powered by Firebase 🔥</footer>
+      </main>
     </div>
   );
 }

@@ -1,96 +1,197 @@
-// src/UserDashboard.js
-import React, { useEffect, useState } from "react";
-import Sidebar from "../../components/Sidebar";
-import RightSidebar from "../../components/RightSidebar";
-import NewPost from "../../components/NewPost";
-import PostCard from "../../components/PostCard";
-import MessagesPanel from "../../components/MessagesPanel";
+import React, { useState, useEffect } from "react";
+import { db, auth } from "../../firebaseConfig";  // ✅ import auth also
+import { ref, onValue, push, remove } from "firebase/database";
+import { signOut } from "firebase/auth";
+import { useNavigate } from "react-router-dom";
+
 import "../style/UserDashboard.css";
 
-import { db, auth } from "../../firebaseConfig";
-import { ref, onValue } from "firebase/database";
-
 export default function UserDashboard() {
-  const [userData, setUserData] = useState(null);
   const [posts, setPosts] = useState([]);
-  const [usersMap, setUsersMap] = useState({});
-  const [online, setOnline] = useState([]);
-  const [suggestions, setSuggestions] = useState([]);
+  const [newPost, setNewPost] = useState("");
+  const [activeTab, setActiveTab] = useState("feed");
+  const [friends, setFriends] = useState([]);
 
-  // fetch current user profile & redirect if not signed in
-  useEffect(() => {
-    const unsubscribeAuth = auth.onAuthStateChanged((user) => {
-      if (!user) {
-        // handle redirect to login in your app route if needed
-        setUserData(null);
-      } else {
-        // load user profile
-        const userRef = ref(db, `users/${user.uid}`);
-        onValue(userRef, (snap) => {
-          if (snap.exists()) setUserData({ uid: user.uid, ...snap.val() });
-          else setUserData({ uid: user.uid, email: user.email });
-        });
-      }
-    });
-    return () => unsubscribeAuth();
-  }, []);
+  const navigate = useNavigate();
 
-  // load all users into a map for showing names
-  useEffect(() => {
-    const usersRef = ref(db, "users");
-    const off = onValue(usersRef, (snap) => {
-      const u = snap.val() || {};
-      setUsersMap(u);
-      // suggestions & online simple derivation
-      setSuggestions(Object.values(u).slice(0, 6).map((x) => x.username || x.fullName || "user"));
-      setOnline(Object.values(u).filter((v) => v.online).map((v) => v.fullName || v.username || "user"));
-    });
-    return () => off();
-  }, []);
-
-  // realtime posts (ordered by timestamp descending)
+  // ✅ Fetch posts
   useEffect(() => {
     const postsRef = ref(db, "posts");
-    const off = onValue(postsRef, (snap) => {
-      const val = snap.val() || {};
-      const arr = Object.entries(val).map(([id, p]) => ({
-        id,
-        ...p,
-        authorName: (p.userId && (usersMap[p.userId]?.fullName || usersMap[p.userId]?.username)) || p.authorName,
-      }));
-      arr.sort((a, b) => b.timestamp - a.timestamp);
-      setPosts(arr);
+    onValue(postsRef, (snapshot) => {
+      const data = snapshot.val();
+      if (data) {
+        const postList = Object.entries(data).map(([id, value]) => ({
+          id,
+          ...value,
+        }));
+        setPosts(postList.reverse());
+      } else {
+        setPosts([]);
+      }
     });
-    return () => off();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [usersMap]);
+  }, []);
+
+  // ✅ Fetch friends
+  useEffect(() => {
+    const friendsRef = ref(db, "friends");
+    onValue(friendsRef, (snapshot) => {
+      const data = snapshot.val();
+      if (data) {
+        const friendList = Object.entries(data).map(([id, value]) => ({
+          id,
+          ...value,
+        }));
+        setFriends(friendList);
+      } else {
+        setFriends([]);
+      }
+    });
+  }, []);
+
+  // ✅ Add new post
+  const handleAddPost = () => {
+    if (newPost.trim() !== "") {
+      const postsRef = ref(db, "posts");
+      push(postsRef, {
+        content: newPost,
+        createdAt: new Date().toLocaleString(),
+      });
+      setNewPost("");
+    }
+  };
+
+  // ✅ Delete post
+  const handleDeletePost = (id) => {
+    remove(ref(db, "posts/" + id));
+  };
+
+  // ✅ Logout
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      navigate("/login");
+    } catch (error) {
+      console.error("Logout failed:", error.message);
+    }
+  };
 
   return (
-    <div className="dashboard-container">
-      <Sidebar />
-      <div className="feed">
-        <div className="header-card card">
-          <h1>User Dashboard</h1>
-          <p><strong>Name:</strong> {userData?.fullName || userData?.email || "Guest"}</p>
-          <p style={{ marginTop: 6 }}><strong>Email:</strong> {userData?.email || "—"}</p>
+    <div className="dashboard-layout">
+      {/* Sidebar */}
+      <aside className="sidebar">
+        <div className="profile-card">
+          <img
+            src="https://i.pravatar.cc/100"
+            alt="User Avatar"
+            className="avatar"
+          />
+          <h3>Divya Shankar</h3>
+          <p>@divya</p>
         </div>
 
-        <NewPost onPosted={() => { /* optional callback */ }} />
+        <ul>
+          <li
+            className={activeTab === "feed" ? "active" : ""}
+            onClick={() => setActiveTab("feed")}
+          >
+            🏠 Feed
+          </li>
+          <li
+            className={activeTab === "friends" ? "active" : ""}
+            onClick={() => setActiveTab("friends")}
+          >
+            👥 Friends
+          </li>
+          {/* <li
+            className={activeTab === "settings" ? "active" : ""}
+            onClick={() => setActiveTab("settings")}
+          >
+            ⚙️ Settings
+          </li> */}
+          <li onClick={handleLogout}>🚪 Logout</li>
+        </ul>
+      </aside>
 
-        <div style={{ marginBottom: 10, fontWeight: 700, color: "#0f172a" }}>Feed</div>
-        {posts.length === 0 ? <div className="card" style={{ padding: 20 }}>No posts yet</div> :
-          posts.map((p) => <PostCard key={p.id} post={p} />)
-        }
+      {/* Main Content */}
+      <main className="dashboard-main">
+        {/* FEED */}
+        {activeTab === "feed" && (
+          <>
+            <header className="dashboard-header">
+              <h1>👤 User Dashboard</h1>
+            </header>
 
-        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
-          <button className="logout">Logout</button>
-        </div>
-      </div>
+            <div className="post-box">
+              <textarea
+                placeholder="What's on your mind?"
+                value={newPost}
+                onChange={(e) => setNewPost(e.target.value)}
+              />
+              <button onClick={handleAddPost}>Post</button>
+            </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <RightSidebar online={online} suggestions={suggestions} />
-        <MessagesPanel />
-      </div>
+            <div className="posts-list">
+              {posts.length > 0 ? (
+                posts.map((post) => (
+                  <div className="post-card" key={post.id}>
+                    <p>{post.content}</p>
+                    <span className="timestamp">{post.createdAt}</span>
+                    <button
+                      className="delete-btn"
+                      onClick={() => handleDeletePost(post.id)}
+                    >
+                      ❌
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <p className="no-posts">
+                  No posts yet. Start by writing something!
+                </p>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* FRIENDS */}
+        {activeTab === "friends" && (
+          <div className="friends-section">
+            <h2>👥 Your Friends</h2>
+            {friends.length > 0 ? (
+              <ul>
+                {friends.map((friend) => (
+                  <li key={friend.id}>
+                    {friend.name} ({friend.email})
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>No friends added yet.</p>
+            )}
+          </div>
+        )}
+
+        {/* SETTINGS */}
+        {/* {activeTab === "settings" && (
+          <div className="settings-section">
+            <h2>⚙️ Settings</h2>
+            <div className="settings-cards">
+              <div className="settings-card">
+                <h3>🔒 Security</h3>
+                <p>Manage password and 2FA settings</p>
+              </div>
+              <div className="settings-card">
+                <h3>✏️ Edit Profile</h3>
+                <p>Update your name, bio, and avatar</p>
+              </div>
+              <div className="settings-card">
+                <h3>🔐 Privacy</h3>
+                <p>Control who can see your posts and profile</p>
+              </div>
+            </div>
+          </div>
+        )} */}
+      </main>
     </div>
   );
 }

@@ -57,26 +57,28 @@ const Home = () => {
 
       {/* Hero Section */}
       <article>
-        <div className="content">
-          <h1>
-            Message <br />
-            privately <br />
-            <p>
-              Simple, reliable, private messaging <br />
-              and calling for free*, available all over the world.
-            </p>
-          </h1>
+  <div className="content">
+    <h1>
+      Message <br />
+      privately
+    </h1>
 
-          <div className="buttons">
-            <button className="get-app">
-              <Link to="/login" style={{ textDecoration: "none" }}>Login</Link>
-            </button>
-            <button className="get-app">
-              <Link to="/signin" style={{ textDecoration: "none" }}>SignIn</Link>
-            </button>
-          </div>
-        </div>
-      </article>
+    <p>
+      Simple, reliable, private messaging <br />
+      and calling for free*, available all over the world.
+    </p>
+
+    <div className="buttons">
+      <button className="get-app">
+        <Link to="/login" style={{ textDecoration: "none", color: "inherit" }}>Login</Link>
+      </button>
+      <button className="get-app">
+        <Link to="/signin" style={{ textDecoration: "none", color: "inherit" }}>SignIn</Link>
+      </button>
+    </div>
+  </div>
+</article>
+
 
       {/* Cards */}
       <div className="app">

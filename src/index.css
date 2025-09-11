@@ -93,7 +93,7 @@ body, html {
   font-size: larger;
   font-weight: bold;
 }
-.content .buttons button{
+/* .content .buttons button{
   margin-left: 15px;
   padding: 10px 20px;
   border: none;
@@ -106,7 +106,45 @@ body, html {
   width: 10dvw;
   background-color:rgb(231, 224, 224);
   text-decoration: none;
+} */
+.content {
+  /* max-width: 600px;
+  padding: 50px; */
+  color: black;
 }
+
+.content h1 {
+  font-size: 2.6rem;
+  font-weight: bold;
+  margin-bottom: 15px;
+}
+
+.content p {
+  font-size: 1.5rem;
+  margin-bottom: 25px;
+  color: #000;
+  font-size: larger;
+}
+
+.buttons {
+  display: flex;
+  gap: 15px;
+}
+
+.get-app {
+  padding: 10px 25px;
+  border: none;
+  border-radius: 25px;
+  background: #eee;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.get-app:hover {
+  background: #d6d6d6;
+}
+
 .article h1{
   justify-content: left;
   text-align: left;
@@ -319,69 +357,6 @@ body, html {
   justify-content: left;
 }
 
-/* contact form */
-.contact-page {
-  width: 90%;
-  min-height: 50px;  
-  justify-content: right;
-  align-items: left;
-  margin-top: 0%;
-}
-.contact-form {
-  margin: 0px;
-  width: 250px;
-  border-radius: 10px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-  font-family: Arial, sans-serif;
-}
-
-/* Heading inside card */
-.contact-form h2 {
-  margin-bottom: 5px;
-  font-size: 24px;
-  text-align: center;
-}
-.contact-form label {
-  display: block;
-  margin-bottom: 6px;
-  font-weight: bold;
-  font-size: 14px;
-}
-
-.contact-form input,
-.contact-form textarea {
-  width: 100%;
-  padding: 10px;
-  margin-bottom: 5px;
-  font-size: 14px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  outline: none;
-  box-sizing: border-box;
-}
-
-.contact-form input:focus,
-.contact-form textarea:focus {
-  border-color: #007BFF;
-  box-shadow: 0 0 5px rgba(0,123,255,0.3);
-}
-
-/* Button styling */
-.contact-form button {
-  width: 100%;
-  padding: 12px;
-  font-size: 16px;
-  color: white;
-  background: #007BFF;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background 0.3s ease;
-}
-
-.contact-form button:hover {
-  background: #0056b3;
-}
 
 /* footer */
 .footer {
